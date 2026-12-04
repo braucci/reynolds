@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reynolds e scia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Piano: galleria del vento notturna. Una colonna di pannelli orizzontali (due su schermi larghi), strumenti sopra, note tecniche sotto. Tema unico scuro, scelto. */
+:root{color-scheme:dark;--bg:#0a0f1a;--panel:#111a2b;--line:#24314b;--ink:#e6ecf5;--mute:#8d9bb6;--cw:#ff6b4a;--ccw:#35d0d6;--accent:#f2c14e;--warn:#ffa24a;--bad:#ff5d73;--ok:#6bd69b;
+--disp:"STIX Two Text","Times New Roman",serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--disp);font-weight:600;text-wrap:balance;margin:0}
+h2{font-size:22px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+var,.v{font-family:var(--disp);font-style:italic}
+a{color:var(--ccw)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.mast{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.mono{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-family:var(--disp);font-size:18px;font-weight:600;letter-spacing:.04em;flex:none}
+.who{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.who b{font-family:var(--disp);font-size:20px;font-weight:600}
+.who span{font-size:13px;color:var(--accent)}
+.mlab{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px}
+.top h1{font-size:clamp(26px,4.2vw,40px);line-height:1.1}
+.top p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.frac{display:inline-flex;align-items:center;gap:8px;font-family:var(--disp);font-size:22px;white-space:nowrap}
+.frac .f{display:inline-flex;flex-direction:column;text-align:center;font-style:italic;line-height:1.15}
+.frac .f span:first-child{border-bottom:1px solid var(--ink);padding:0 6px 1px}
+</style>
+<div class="mast">
+  <span class="mono" id="mono" aria-hidden="true">BR</span>
+  <div class="who"><b id="whoA">Prof. Biagio Raucci</b><span id="whoB">Costruzioni Aeronautiche</span></div>
+  <span class="mlab">Galleria del vento numerica</span>
+</div>
+<header class="top">
+  <div>
+    <h1>Il numero di Reynolds e la scia</h1>
+    <p>Lo stesso corpo, un profilo NACA a 4 o 5 cifre oppure un cilindro circolare, in gallerie affiancate che differiscono solo per il numero di Reynolds. Il campo è calcolato in tempo reale sulla scheda grafica e si può registrare come video.</p>
+  </div>
+  <div class="frac" aria-label="Numero di Reynolds: velocità asintotica per lunghezza di riferimento, diviso viscosità cinematica">Re&nbsp;= <span class="f"><span>U<sub>∞</sub>&thinsp;<i id="reL">c</i></span><span>ν</span></span></div>
+</header>
+
+<style>
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 14px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:6px}
+.fld>span b{color:var(--ink);font-family:var(--mono);font-weight:500}
+select,input[type=text],button{font:inherit;color:var(--ink);background:#0d1524;border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-height:36px;width:100%}
+button{cursor:pointer;background:#17233a}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#1a1405;border-color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.row{display:flex;gap:6px}
+.seg{display:flex;gap:0}
+.seg button{border-radius:0;padding:7px 4px;font-size:13px}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button+button{border-left:0}
+.chk{flex-direction:row;align-items:center;gap:8px;min-height:36px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute)}
+.status b{color:var(--ink);font-weight:500}
+.wide{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}
+button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+button.rec{background:var(--bad);border-color:var(--bad);color:#1a0508;font-weight:600}
+#recOut{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+#recOut video{flex:1 1 280px;min-width:0;max-width:560px;width:100%;border-radius:6px;background:#000}
+#recOut .fld{flex:1 1 220px}
+#recMsg{margin:0;font-size:14px}
+#err{display:none;border:1px solid var(--bad);color:var(--ink);background:#2a1220;border-radius:8px;padding:12px}
+</style>
+<section class="ctl" aria-label="Comandi della simulazione">
+  <div class="fld"><span>Corpo in galleria</span>
+    <div class="seg" role="group" aria-label="Corpo in galleria"><button id="b0" class="on" type="button">Profilo NACA</button><button id="b1" type="button">Cerchio</button></div></div>
+  <label class="fld" id="dfrF" hidden><span>Diametro del cilindro</span>
+    <select id="dfr"><option value="0.3">D = 0,3 c · bloccaggio 11 %</option><option value="0.4">D = 0,4 c · bloccaggio 15 %</option><option value="0.5">D = 0,5 c · bloccaggio 18 %</option></select></label>
+  <label class="fld" id="presetF"><span>Profilo</span>
+    <select id="preset">
+      <optgroup label="Serie a 4 cifre">
+      <option value="0012">NACA 0012 (simmetrico)</option>
+      <option value="0006">NACA 0006 (sottile)</option>
+      <option value="0018">NACA 0018 (spesso)</option>
+      <option value="2412">NACA 2412</option>
+      <option value="4412">NACA 4412</option>
+      <option value="4415">NACA 4415</option>
+      <option value="6409">NACA 6409 (molto curvo)</option>
+      </optgroup>
+      <optgroup label="Serie a 5 cifre">
+      <option value="23012">NACA 23012</option>
+      <option value="23015">NACA 23015</option>
+      <option value="24012">NACA 24012</option>
+      <option value="43012">NACA 43012</option>
+      <option value="23112">NACA 23112 (reflex)</option>
+      </optgroup>
+      <option value="custom">Sigla personalizzata</option>
+    </select></label>
+  <label class="fld" id="nacaF"><span>Sigla NACA (4 o 5 cifre)</span><input id="naca" type="text" inputmode="numeric" maxlength="5" value="0012" autocomplete="off" aria-describedby="nacaD"></label>
+  <label class="fld" id="alphaF"><span><span>Incidenza <var>α</var></span><b id="alphaV">12,0°</b></span><input id="alpha" type="range" min="-5" max="25" step="0.5" value="12"></label>
+  <label class="fld"><span>Griglia (celle sulla corda)</span>
+    <select id="grid"><option value="64">c = 64 Δx · rapida</option><option value="96">c = 96 Δx · standard</option><option value="128">c = 128 Δx · fine</option></select></label>
+  <label class="fld"><span>Numero di gallerie</span>
+    <select id="npan"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <div class="fld"><span>Campo mostrato</span>
+    <div class="seg" role="group" aria-label="Campo mostrato"><button id="m0" class="on" type="button">Vorticità</button><button id="m1" type="button">Velocità</button><button id="m2" type="button">ν<sub>t</sub>/ν</button></div></div>
+  <label class="fld"><span>Modello di turbolenza</span>
+    <select id="les"><option value="auto">LES per Re ≥ 1000</option><option value="on">LES in tutte</option><option value="off">Nessuno (DNS)</option></select></label>
+  <label class="fld"><span><span>Costante <var>C<sub>s</sub></var></span><b id="csV">0,12</b></span><input id="cs" type="range" min="0.05" max="0.2" step="0.01" value="0.12"></label>
+  <label class="fld"><span><span>Passi per fotogramma</span><b id="spfV">12</b></span><input id="spf" type="range" min="1" max="30" step="1" value="12"></label>
+  <label class="fld chk"><input id="trc" type="checkbox" checked><span style="color:var(--ink);font-size:14px">Linee di fumo</span></label>
+  <div class="fld"><span>Esecuzione</span><div class="row"><button id="pause" type="button">Pausa</button><button id="restart" type="button">Riavvia</button></div></div>
+  <p class="wide" id="nacaD"></p>
+</section>
+<section class="ctl" aria-label="Disposizione e registrazione video">
+  <label class="fld"><span>Nome nel video</span><input id="sig1" type="text" maxlength="48" autocomplete="off"></label>
+  <label class="fld"><span>Seconda riga</span><input id="sig2" type="text" maxlength="60" autocomplete="off"></label>
+  <div class="fld"><span>Disposizione</span>
+    <div class="seg" role="group" aria-label="Disposizione"><button id="l0" class="on" type="button">Analisi</button><button id="l1" type="button">Video affiancato</button></div></div>
+  <label class="fld"><span>Formato del video</span>
+    <select id="vfmt"><optgroup label="Orizzontale 16:9"><option value="1920x1080">1920 × 1080 · Full HD</option><option value="1280x720">1280 × 720 · HD</option></optgroup><optgroup label="Verticale 9:16 · social"><option value="1080x1920">1080 × 1920 · Full HD</option><option value="720x1280">720 × 1280 · HD</option></optgroup></select></label>
+  <label class="fld"><span>Durata della clip</span>
+    <select id="vdur"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="0">Fino a «Ferma»</option></select></label>
+  <label class="fld chk"><input id="vrst" type="checkbox" checked><span style="color:var(--ink);font-size:14px">Riparti da fermo</span></label>
+  <div class="fld"><span>Registrazione</span><button id="rec" type="button">Registra video</button></div>
+  <p class="wide">Nel video le gallerie sono strisce verticali affiancate, con il flusso dall'alto verso il basso; la firma compare in alto a destra. Nel formato verticale 9:16, adatto ai social, le strisce si dispongono su una o due file secondo il numero di gallerie. La registrazione è in tempo reale: la clip riproduce ciò che vedi, alla velocità di calcolo di questo dispositivo.</p>
+</section>
+<div id="recOut" hidden>
+  <video id="recV" controls playsinline muted aria-label="Anteprima della clip registrata"></video>
+  <div class="fld"><p id="recMsg" role="status"></p><button id="recSave" type="button">Salva video</button></div>
+</div>
+<div id="err" role="alert"></div>
+<div class="status" aria-live="off">
+  <span>Tempo convettivo <var>t</var>&thinsp;<var>U</var><sub>∞</sub>/<var id="tL">c</var> = <b class="num" id="tstar">0,0</b></span>
+  <span>Passi reticolari <b class="num" id="nstep">0</b></span>
+  <span><b class="num" id="fps">–</b> fotogrammi/s · <b class="num" id="spfReal">–</b> passi/fotogramma effettivi</span>
+  <span>Mach reticolare <b class="num">0,139</b></span>
+</div>
+
+<style>
+.leg{display:flex;flex-direction:column;gap:2px}
+.leg .cap{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#legC{width:100%;height:12px;border-radius:3px;display:block}
+.ticks{position:relative;height:16px;font-family:var(--mono);font-size:11px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+</style>
+<div class="leg">
+  <div class="cap"><span id="legT"></span><span id="legS"></span></div>
+  <canvas id="legC" width="600" height="12" aria-hidden="true"></canvas>
+  <div class="ticks" id="legK"></div>
+</div>
+
+<style>
+#stage{position:relative}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#tiles{position:relative;display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:1040px){#tiles{grid-template-columns:1fr 1fr}}
+.pan{border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.ph,.pf{background:var(--panel);display:flex;align-items:center;gap:6px 8px;padding:6px 8px;flex-wrap:wrap}
+.ph label{display:flex;align-items:center;gap:6px;font-family:var(--disp);font-size:17px}
+.ph select{width:auto;min-height:30px;padding:3px 6px;font-family:var(--mono);font-size:14px}
+.chip{font-size:11px;line-height:1;padding:4px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.les{color:#1a1405;background:var(--accent);border-color:var(--accent);font-weight:600}
+.chip.st{color:var(--ok);border-color:#2d6a4d}
+.chip.pe{color:var(--ccw);border-color:#1f6a70}
+.chip.ir{color:var(--cw);border-color:#7a3526}
+.chip.wr{color:var(--warn);border-color:#7a4d1f}
+.chip.bd{color:var(--bad);border-color:var(--bad)}
+.view{aspect-ratio:var(--ar,2.636)}
+#stage.video #gl{position:static;height:auto;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+#stage.video.portrait #gl{aspect-ratio:9/16;width:auto;max-width:100%;height:min(80vh,1100px);margin:0 auto 12px}
+#stage.video .view{display:none}
+#stage.video #tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.pf{font-size:12px;color:var(--mute);gap:4px 12px}
+.pf b{color:var(--ink);font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;display:inline-block;min-width:5ch}
+.pf canvas{flex:1 1 90px;min-width:70px;height:26px}
+</style>
+<div id="stage">
+  <canvas id="gl" aria-label="Campi di moto calcolati attorno al profilo"></canvas>
+  <div id="tiles"></div>
+</div>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 32px}
+.txt p,.txt li{max-width:66ch}
+.txt ul{padding-left:18px;margin:8px 0}
+.txt li{margin:6px 0}
+.txt h2{margin-bottom:6px}
+.eq{font-family:var(--disp);font-size:17px;padding:6px 0 6px 14px;border-left:2px solid var(--line);margin:8px 0;overflow-x:auto;white-space:nowrap}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:13px}
+</style>
+<section class="txt two">
+  <div>
+    <h2>Che cosa osservare</h2>
+    <div id="obsN">
+    <ul>
+      <li><b>Re ≈ 10²</b>: la diffusione viscosa prevale. Strati limite spessi, scia larga e stazionaria, <var>C<sub>D</sub></var> elevato. Lo spessore a fine corda scala come <span class="v">δ/c</span> ≈ 5/√Re: a Re = 100 vale mezza corda.</li>
+      <li><b>Re ≈ 10³</b>: lo strato limite laminare del dorso si separa. I due strati di taglio, di vorticità opposta, si arrotolano alternati: scia di von Kármán, <var>C<sub>L</sub></var>(<var>t</var>) periodico, numero di Strouhal ben definito.</li>
+      <li><b>Re ≈ 10⁴</b>: strati di taglio sottili e instabili (Kelvin–Helmholtz) già sul dorso. Vortici piccoli e intensi che si appaiano e si fondono: scia irregolare, forze fluttuanti.</li>
+      <li>Muovi <var>α</var> a simulazione avviata: a pari incidenza la soglia di distacco dei vortici si abbassa al crescere di Re.</li>
+    </ul>
+    <p class="note">Ordini di grandezza: ala di un insetto Re ≈ 10²–10³; pala d'elica di un piccolo drone Re ≈ 10⁴–10⁵; ala di un velivolo dell'aviazione generale in crociera (<span class="v">c</span> = 1,5 m, <span class="v">V</span> = 55 m/s, <span class="v">ν</span> = 1,5·10⁻⁵ m²/s) Re ≈ 5,5·10⁶.</p>
+    </div>
+    <div id="obsC" hidden>
+    <ul>
+      <li><b>Re ≲ 5</b>: flusso attaccato su tutta la superficie, quasi simmetrico tra monte e valle. Prevale la viscosità.</li>
+      <li><b>5 ≲ Re ≲ 47</b>: lo strato limite si separa e dietro il cilindro restano due vortici controrotanti stazionari. La bolla di ricircolo si allunga con Re, fino a circa 2&thinsp;<span class="v">D</span> a Re = 40: confronta le gallerie a Re = 20 e 40.</li>
+      <li><b>Re ≈ 47</b>: la bolla diventa instabile (biforcazione di Hopf) e nasce la scia di von Kármán. <var>C<sub>L</sub></var>(<var>t</var>) oscilla attorno a zero con la frequenza del distacco; <var>C<sub>D</sub></var> oscilla a frequenza doppia.</li>
+      <li><b>Re ≳ 190</b>: nella realtà la scia del cilindro diventa tridimensionale. Qui resta bidimensionale, con vortici più ordinati e forze più ampie di quelle misurate in galleria.</li>
+    </ul>
+    <p class="note">Valori di riferimento in flusso libero, simulazioni 2D: a Re = 40 scia stazionaria con <var>C<sub>D</sub></var> ≈ 1,5; a Re = 100 St = <span class="v">f D/U</span><sub>∞</sub> ≈ 0,165 e <var>C<sub>D</sub></var> ≈ 1,33. In galleria, per 300 &lt; Re &lt; 2·10⁵, St resta vicino a 0,2.</p>
+    <p class="note">In due dimensioni il cerchio è la sezione di un cilindro di apertura infinita, non di una sfera. La sfera ha soglie diverse: scia stazionaria con anello di ricircolo da Re ≈ 20, perdita della simmetria assiale a Re ≈ 210, distacco periodico da Re ≈ 270.</p>
+    </div>
+  </div>
+  <div>
+    <h2>Parametri numerici di ogni galleria</h2>
+    <div class="tw"><table id="ptab"><thead><tr><th>Re</th><th>ν [Δx²/Δt]</th><th>τ₀</th><th>δ/Δx stimato</th><th>Modello</th></tr></thead><tbody></tbody></table></div>
+    <p class="note"><span class="v">δ</span> è la stima di Blasius 5<span class="v">L</span>/√Re, con <span class="v">L</span> = <span class="v">c</span> per il profilo e <span class="v">L</span> = <span class="v">D</span> per il cilindro. Sotto circa 3 celle lo strato limite non è risolto: la galleria è segnalata e il risultato vale solo come tendenza.</p>
+  </div>
+</section>
+
+<section class="txt two">
+  <div>
+    <h2>Modello numerico</h2>
+    <p>Metodo reticolare di Boltzmann D2Q9 con collisione a momenti centrali: solo gli sforzi di taglio rilassano con <span class="v">τ</span>, i momenti di ordine superiore tornano all'equilibrio a ogni passo e la viscosità di volume è maggiorata per smorzare le onde di pressione. Nel limite di Chapman–Enskog, per Ma ≪ 1, restituisce le equazioni di Navier–Stokes debolmente comprimibili con</p>
+    <div class="eq">ν = c<sub>s</sub>²&thinsp;(τ − ½)&thinsp;Δt,&nbsp;&nbsp; c<sub>s</sub>² = ⅓&thinsp;(Δx/Δt)²</div>
+    <p>Chiusura LES di Smagorinsky: la viscosità di sottogriglia dipende dal modulo del tensore velocità di deformazione, ricavato localmente dal momento di non equilibrio <span class="v">Π</span>:</p>
+    <div class="eq">ν<sub>t</sub> = (C<sub>s</sub>Δ)²&thinsp;|S|,&nbsp;&nbsp; τ = ½&thinsp;[τ₀ + √(τ₀² + 18√2&thinsp;C<sub>s</sub>²&thinsp;‖Π‖/ρ)]</div>
+    <p>Parete del corpo: rimbalzo interpolato di Bouzidi (secondo ordine) sulla geometria esatta del profilo NACA a 4 o 5 cifre o del cerchio. Forze: scambio di quantità di moto sui legami di parete, da cui <var>C<sub>L</sub></var>, <var>C<sub>D</sub></var> e lo Strouhal St = <span class="v">f&thinsp;L/U</span><sub>∞</sub> misurato sugli attraversamenti di <var>C<sub>L</sub></var>(<var>t</var>).</p>
+    <p>Dominio 8<span class="v">c</span> × 2,75<span class="v">c</span>: ingresso e lati all'equilibrio con <span class="v">U</span><sub>∞</sub>, uscita per estrapolazione preceduta da uno strato assorbente. Le fasce assorbenti non sono mostrate. Il cilindro ha diametro <span class="v">D</span> = <span id="dTxt">0,3</span>&thinsp;<span class="v">c</span> ed è centrato sull'asse, a 1,75&thinsp;<span class="v">c</span> dall'ingresso; per il cilindro Re, coefficienti e tempi sono riferiti a <span class="v">D</span>. Subito dopo l'avviamento un breve impulso trasversale dietro il cilindro rompe la simmetria e anticipa il distacco: sotto la soglia critica la perturbazione si smorza, sopra cresce fino allo stato periodico, che non dipende dall'impulso. I coefficienti sono filtrati su 0,12 <span class="v">L/U</span><sub>∞</sub> per togliere il rumore acustico proprio del metodo.</p>
+  </div>
+  <div>
+    <h2>Limiti da dichiarare in aula</h2>
+    <ul>
+      <li><b>Due dimensioni.</b> La turbolenza reale è tridimensionale: manca lo stiramento dei vortici. Fino a Re ≈ 10³ il moto è davvero bidimensionale e il calcolo è una DNS; oltre, i vortici 2D sono più coerenti e longevi di quelli reali.</li>
+      <li><b>Nessun modello di parete.</b> Il campo utile è Re ≲ 2–3·10⁴. Ai Reynolds di volo (10⁶–10⁷) lo strato limite diventa turbolento, resta attaccato più a lungo e la scia si assottiglia: questo regime non è riproducibile qui.</li>
+      <li><b>Dominio confinato.</b> I bordi laterali distano poco più di una corda: <var>C<sub>L</sub></var> e <var>C<sub>D</sub></var> risentono del bloccaggio e vanno letti come confronto tra gallerie, non come dati di progetto. Per il cilindro il rapporto di bloccaggio <span class="v">D/H</span> è circa <span id="bTxt">11</span> %: <var>C<sub>D</sub></var> e St escono più alti che in flusso libero (con <span class="v">D</span> = 0,3&thinsp;<span class="v">c</span>, a Re = 100, circa +11 % su <var>C<sub>D</sub></var> e +9 % su St).</li>
+      <li><b>Comprimibilità artificiale.</b> Ma = 0,139: errore di ordine Ma² ≈ 2 % sul campo di pressione.</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+</style>
+<footer class="foot"><span>© 2026 Prof. Biagio Raucci · Costruzioni Aeronautiche</span><a href="https://braucci.github.io/SCSI/">Archivio didattico: braucci.github.io/SCSI</a></footer>
+
+</div>
+<script>
+'use strict';
+/* ---------- costanti e stato ---------- */
+const U0=0.08, MAXN=6, PW=128, PR=48, Y0=8;
+const RE_LIST=[20,40,50,100,200,400,700,1000,2000,3000,5000,10000,20000,30000,50000,100000];
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<760;
+const S={body:'naca',lay:'tiles',vfmt:mobile?[1280,720]:[1920,1080],naca:'0012',alpha:12,c:mobile?64:96,n:mobile?4:6,mode:0,les:'auto',cs:0.12,spf:mobile?8:12,trc:true,paused:false,
+  re:mobile?[100,1000,3000,10000,400,30000]:[100,400,1000,3000,10000,30000]};
+let W,H,C,SPL,VISW,LR=64,DFR=0.3,CYO=0,KPOS=[0,0,1], cur=0, steps=0, gen=0, sub=S.spf, frame=0;
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d).replace('.',',').replace('-','−'):'–';
+const fmtRe=r=>r.toLocaleString('it-IT').replace(/\./g,' ');
+function fail(msg){const e=$('err');e.style.display='block';e.textContent=msg;}
+
+/* ---------- WebGL ---------- */
+const cv=$('gl');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});
+let FLOAT32=false;
+const VS=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const HEAD=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+`;
+const LAT=`const vec2 CV[9]=vec2[9](vec2(0.,0.),vec2(1.,0.),vec2(0.,1.),vec2(-1.,0.),vec2(0.,-1.),vec2(1.,1.),vec2(-1.,1.),vec2(-1.,-1.),vec2(1.,-1.));
+const float W0=4./9.,W1=1./9.,W2=1./36.;
+const float WT[9]=float[9](W0,W1,W1,W1,W1,W2,W2,W2,W2);
+const int OPP[9]=int[9](0,3,4,1,2,7,8,5,6);
+`;
+/* passo LBM: trasporto (pull) + Bouzidi + collisione regolarizzata + Smagorinsky.
+   Si memorizzano gli scarti g_i = f_i - w_i per conservare cifre significative. */
+const FS_STEP=HEAD+LAT+`
+uniform sampler2D uF0,uF1,uF2,uQA,uQB,uGeo;
+uniform ivec2 uTile;uniform float uTau[6];uniform float uCs2[6];uniform float uUin[6];uniform float uG[6];uniform float uKick[6];uniform vec3 uKpos;uniform int uInit;uniform float uSpL;
+layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
+// popolazioni (scarti dai pesi) da: densita', velocita' e momenti centrali del 2o ordine fuori equilibrio.
+// I momenti centrali di ordine 3 e 4 sono posti al valore di equilibrio (collisione a momenti centrali).
+void cm(float dr,float rho,vec2 u,float pxx,float pyy,float pxy,out float R[9]){
+  float k20=rho/3.+pxx,k02=rho/3.+pyy;
+  float M20=dr/3.+pxx+rho*u.x*u.x,M02=dr/3.+pyy+rho*u.y*u.y;
+  float m11=pxy+rho*u.x*u.y;
+  float m21=2.*u.x*pxy+u.y*k20+rho*u.x*u.x*u.y;
+  float m12=2.*u.y*pxy+u.x*k02+rho*u.x*u.y*u.y;
+  float M22=dr/9.+u.x*u.x*k02+u.y*u.y*k20+4.*u.x*u.y*pxy+rho*u.x*u.x*u.y*u.y;
+  float jx=rho*u.x,jy=rho*u.y;
+  R[0]=dr-M20-M02+M22;
+  R[1]=0.5*(M20+jx-m12-M22);R[3]=0.5*(M20-jx+m12-M22);
+  R[2]=0.5*(M02+jy-m21-M22);R[4]=0.5*(M02-jy+m21-M22);
+  R[5]=0.25*(m11+m21+m12+M22);R[6]=0.25*(-m11+m21-m12+M22);
+  R[7]=0.25*(m11-m21-m12+M22);R[8]=0.25*(-m11-m21+m12+M22);
+}
+void put(float R[9],vec2 u,float aux){o0=vec4(R[0],R[1],R[2],R[3]);o1=vec4(R[4],R[5],R[6],R[7]);o2=vec4(R[8],u.x,u.y,aux);}
+float bz(float q,float lo,float po,float ls){return q<0.5?2.*q*lo+(1.-2.*q)*po:(lo+(2.*q-1.)*ls)/(2.*q);}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);int tile=p.y/uTile.y;ivec2 l=ivec2(p.x,p.y-tile*uTile.y);
+  int Wd=uTile.x,Hd=uTile.y;float uU=uUin[tile],gx=uG[tile];
+  bool solid=texelFetch(uGeo,l,0).g>0.5;
+  float R[9];
+  if(uInit==1||l.x==0||l.y==0||l.y==Hd-1){
+    if(solid){o0=vec4(0.);o1=vec4(0.);o2=vec4(0.);}else{cm(0.,1.,vec2(uU,0.),0.,0.,0.,R);put(R,vec2(uU,0.),0.);}
+    return;}
+  if(l.x==Wd-1){ivec2 n=p-ivec2(1,0);o0=texelFetch(uF0,n,0);o1=texelFetch(uF1,n,0);o2=texelFetch(uF2,n,0);return;}
+  if(solid){o0=vec4(0.);o1=vec4(0.);o2=vec4(0.);return;}
+  vec4 a=texelFetch(uF0,p,0),b=texelFetch(uF1,p,0),c=texelFetch(uF2,p,0);
+  float L[9];L[0]=a.x;L[1]=a.y;L[2]=a.z;L[3]=a.w;L[4]=b.x;L[5]=b.y;L[6]=b.z;L[7]=b.w;L[8]=c.x;
+  float P[9];P[0]=a.x;
+  P[1]=texelFetch(uF0,p+ivec2(-1,0),0).y;P[2]=texelFetch(uF0,p+ivec2(0,-1),0).z;P[3]=texelFetch(uF0,p+ivec2(1,0),0).w;
+  P[4]=texelFetch(uF1,p+ivec2(0,1),0).x;P[5]=texelFetch(uF1,p+ivec2(-1,-1),0).y;P[6]=texelFetch(uF1,p+ivec2(1,-1),0).z;
+  P[7]=texelFetch(uF1,p+ivec2(1,1),0).w;P[8]=texelFetch(uF2,p+ivec2(-1,1),0).x;
+  vec4 qa=texelFetch(uQA,l,0),qb=texelFetch(uQB,l,0);
+  float q[9];q[0]=0.;q[1]=qa.x;q[2]=qa.y;q[3]=qa.z;q[4]=qa.w;q[5]=qb.x;q[6]=qb.y;q[7]=qb.z;q[8]=qb.w;
+  float F[9];F[0]=P[0];
+  for(int i=1;i<9;i++){int j=OPP[i];F[i]=q[i]>0.?bz(q[i],L[j],P[j],L[i]):P[i];}
+  float dr=0.,sxx=0.,syy=0.,sxy=0.;vec2 m=vec2(0.);
+  for(int i=0;i<9;i++){vec2 e=CV[i];dr+=F[i];m+=e*F[i];sxx+=e.x*e.x*F[i];syy+=e.y*e.y*F[i];sxy+=e.x*e.y*F[i];}
+  float rho=1.+dr;vec2 u=m/rho;
+  float pxx=sxx-(dr/3.+rho*u.x*u.x),pyy=syy-(dr/3.+rho*u.y*u.y),pxy=sxy-rho*u.x*u.y;
+  float tau0=uTau[tile];
+  // parte deviatorica (taglio, rilassata con tau) e traccia (volume, rilassata con tau_b=1: smorza le onde acustiche)
+  float tr=0.5*(pxx+pyy),dxx=pxx-tr,dyy=pyy-tr;
+  float Q=sqrt(dxx*dxx+dyy*dyy+2.*pxy*pxy);
+  float tau=0.5*(tau0+sqrt(tau0*tau0+25.455844*uCs2[tile]*Q/rho));
+  float k=1.-1./tau;
+  cm(dr,rho,u,k*dxx,k*dyy,k*pxy,R);
+  for(int i=1;i<9;i++)R[i]+=3.*WT[i]*CV[i].x*gx*rho;
+  // impulso trasversale breve e localizzato dietro il cilindro: rompe la simmetria dopo l'avviamento
+  float kk=uKick[tile];
+  if(kk!=0.){vec2 dd=vec2(l)+0.5-uKpos.xy;if(dot(dd,dd)<uKpos.z*uKpos.z){for(int i=1;i<9;i++)R[i]+=3.*WT[i]*CV[i].y*kk*rho;}}
+  float s=0.;
+  float xo=float(l.x)-(float(Wd)-uSpL);
+  if(xo>0.){float z=xo/uSpL;s=0.12*z*z;}
+  float d=float(min(min(l.y,Hd-1-l.y),l.x));
+  if(d<10.){float z=1.-d/10.;s=max(s,0.06*z*z);}
+  if(s>0.){float I[9];cm(0.,1.,vec2(uU,0.),0.,0.,0.,I);for(int i=0;i<9;i++)R[i]=mix(R[i],I[i],s);}
+  put(R,u,(tau-tau0)/max(tau0-0.5,1e-7));
+}`;
+const FS_VIZ=HEAD+`
+uniform sampler2D uF2;uniform ivec2 uTile;uniform float uWs,uInvU;out vec4 o;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);int tile=p.y/uTile.y;int ly=p.y-tile*uTile.y;int by=tile*uTile.y;
+  vec4 c=texelFetch(uF2,p,0);
+  float vx=texelFetch(uF2,ivec2(min(p.x+1,uTile.x-1),p.y),0).z-texelFetch(uF2,ivec2(max(p.x-1,0),p.y),0).z;
+  float uy=texelFetch(uF2,ivec2(p.x,by+min(ly+1,uTile.y-1)),0).y-texelFetch(uF2,ivec2(p.x,by+max(ly-1,0)),0).y;
+  o=vec4(0.5*(vx-uy)*uWs,length(c.yz)*uInvU,c.w,1.);}`;
+const FS_SHOW=HEAD+`
+uniform sampler2D uViz,uSdf;uniform vec4 uRect;uniform ivec2 uTile;uniform int uIdx,uN,uMode,uRot;uniform float uVis,uY0,uVisH,uPpc;out vec4 o;
+const vec3 BG=vec3(0.039,0.059,0.102),CW=vec3(1.,0.42,0.29),CCW=vec3(0.208,0.816,0.839);
+vec3 ramp(float t,vec3 a,vec3 b,vec3 c,vec3 d,float t1,float t2){
+  return t<t1?mix(a,b,t/t1):(t<t2?mix(b,c,(t-t1)/(t2-t1)):mix(c,d,(t-t2)/(1.-t2)));}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-uRect.xy)/uRect.zw;
+  if(uRot==1)uv=vec2(1.-uv.y,uv.x);
+  vec2 cell=vec2(uv.x*uVis,uY0+uv.y*uVisH);
+  vec2 cc=clamp(cell,vec2(0.5),vec2(uTile)-0.5);
+  vec4 v=texture(uViz,vec2(cc.x,cc.y+float(uIdx*uTile.y))/vec2(float(uTile.x),float(uTile.y*uN)));
+  vec3 col;
+  if(uMode==0){float s=1.-exp(-abs(v.x)/8.);col=mix(BG,v.x>0.?CCW:CW,s);col=mix(col,vec3(1.),0.35*s*s*s*s);}
+  else if(uMode==1){col=ramp(clamp(v.y/1.6,0.,1.),BG,vec3(0.11,0.29,0.43),vec3(0.165,0.64,0.604),vec3(0.957,0.914,0.651),0.35,0.625);}
+  else{col=ramp(clamp(log(1.+max(v.z,0.))/2.3979,0.,1.),BG,vec3(0.353,0.165,0.42),vec3(0.878,0.396,0.227),vec3(1.,0.878,0.541),0.4,0.75);}
+  float d=(texture(uSdf,cell/vec2(uTile)).r-0.5)*8.;
+  float aa=1.2/uPpc;
+  col=mix(col,vec3(0.075,0.098,0.15),1.-smoothstep(-aa,aa,d));
+  col=mix(col,vec3(0.93,0.95,0.98),1.-smoothstep(0.6*aa,1.6*aa,abs(d)));
+  o=vec4(col,1.);}`;
+const FS_FORCE=HEAD+LAT+`
+uniform sampler2D uF0,uF1,uF2,uQA,uQB;uniform ivec2 uTile;uniform ivec4 uBox;out vec4 o;
+float comp(ivec2 p,int j){return j<4?texelFetch(uF0,p,0)[j]:(j<8?texelFetch(uF1,p,0)[j-4]:texelFetch(uF2,p,0).x);}
+void main(){int tile=int(gl_FragCoord.x);ivec2 off=ivec2(0,tile*uTile.y);vec2 Fo=vec2(0.);
+  for(int y=uBox.y;y<=uBox.w;y++)for(int x=uBox.x;x<=uBox.z;x++){
+    ivec2 l=ivec2(x,y);vec4 qa=texelFetch(uQA,l,0),qb=texelFetch(uQB,l,0);
+    if(dot(qa,vec4(1.))+dot(qb,vec4(1.))==0.)continue;
+    ivec2 p=l+off;vec4 a=texelFetch(uF0,p,0),b=texelFetch(uF1,p,0),c=texelFetch(uF2,p,0);
+    float L[9];L[0]=a.x;L[1]=a.y;L[2]=a.z;L[3]=a.w;L[4]=b.x;L[5]=b.y;L[6]=b.z;L[7]=b.w;L[8]=c.x;
+    float q[9];q[0]=0.;q[1]=qa.x;q[2]=qa.y;q[3]=qa.z;q[4]=qa.w;q[5]=qb.x;q[6]=qb.y;q[7]=qb.z;q[8]=qb.w;
+    for(int i=1;i<9;i++){if(q[i]>0.){int j=OPP[i];float f;
+      if(q[i]<0.5)f=2.*q[i]*L[j]+(1.-2.*q[i])*comp(p+ivec2(CV[i]),j);else f=(L[j]+(2.*q[i]-1.)*L[i])/(2.*q[i]);
+      Fo+=CV[j]*(L[j]+f);}}
+  }
+  o=vec4(Fo,0.,1.);}`;
+const FS_PUPD=HEAD+`
+uniform sampler2D uP,uF2,uGeo;uniform ivec2 uTile;uniform float uDt,uTime,uLines,uLife;out vec4 o;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec2 vel(vec2 pos,int tile){vec2 q=pos-0.5;vec2 f=fract(q);ivec2 i=ivec2(floor(q));ivec2 hi=uTile-1;ivec2 of=ivec2(0,tile*uTile.y);
+  vec2 a=texelFetch(uF2,clamp(i,ivec2(0),hi)+of,0).yz,b=texelFetch(uF2,clamp(i+ivec2(1,0),ivec2(0),hi)+of,0).yz;
+  vec2 c=texelFetch(uF2,clamp(i+ivec2(0,1),ivec2(0),hi)+of,0).yz,d=texelFetch(uF2,clamp(i+ivec2(1,1),ivec2(0),hi)+of,0).yz;
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+void main(){ivec2 id=ivec2(gl_FragCoord.xy);int tile=id.y/${PR};vec4 s=texelFetch(uP,id,0);
+  vec2 pos=s.xy+vel(s.xy,tile)*uDt;float life=s.z-uDt;
+  bool dead=life<0.||pos.x>float(uTile.x)-2.||pos.x<0.5||pos.y<1.||pos.y>float(uTile.y)-1.;
+  if(!dead)dead=texelFetch(uGeo,ivec2(pos),0).g>0.5;
+  if(dead){float r1=hash(vec2(id)+uTime),r2=hash(vec2(id).yx*1.37+uTime*1.7);
+    pos=vec2(1.+2.*r2,(floor(r1*uLines)+0.5)/uLines*float(uTile.y));life=uLife*(0.7+0.3*r2);}
+  o=vec4(pos,life,s.w);}`;
+const VS_PDRAW=HEAD+`
+uniform sampler2D uP;uniform float uVis,uSize,uY0,uVisH;uniform int uRot;
+void main(){ivec2 id=ivec2(gl_VertexID%${PW},gl_VertexID/${PW});vec2 p=texelFetch(uP,id,0).xy;
+  vec2 f=vec2(p.x/uVis,(p.y-uY0)/uVisH);if(uRot==1)f=vec2(f.y,1.-f.x);
+  gl_Position=vec4(f*2.-1.,0.,1.);gl_PointSize=uSize;}`;
+const FS_OVL=HEAD+`uniform sampler2D uT;uniform vec2 uRes;out vec4 o;void main(){o=texture(uT,gl_FragCoord.xy/uRes);}`;
+const FS_PDRAW=HEAD+`out vec4 o;void main(){vec2 d=gl_PointCoord-0.5;float a=1.-smoothstep(0.2,0.5,length(d));o=vec4(0.86,0.9,0.96,0.3*a);}`;
+
+function prog(vs,fs){
+  const mk=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);const nm=a.name.replace('[0]','');u[nm]=gl.getUniformLocation(p,a.name);}
+  return {p,u};
+}
+function tex(w,h,ifmt,f,type,filter,data){
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,f,type,data||null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return t;
+}
+function fbo(ts){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  ts.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));
+  gl.drawBuffers(ts.map((_,i)=>gl.COLOR_ATTACHMENT0+i));
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('framebuffer incompleto');
+  return f;}
+function bind(units){units.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});}
+const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+
+let P={}, R=null, pbo=null, pending=null, ovTex=null, ovDirty=true;
+const ovC=document.createElement('canvas');
+const fbuf=new Float32Array(8*4);
+function setupPrograms(){
+  P.step=prog(VS,FS_STEP);P.viz=prog(VS,FS_VIZ);P.show=prog(VS,FS_SHOW);P.force=prog(VS,FS_FORCE);
+  P.pupd=prog(VS,FS_PUPD);P.pdraw=prog(VS_PDRAW,FS_PDRAW);P.ovl=prog(VS,FS_OVL);
+  ovTex=tex(2,2,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gl.LINEAR);
+  gl.bindVertexArray(gl.createVertexArray());
+  pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,fbuf.byteLength,gl.STREAM_READ);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.disable(gl.DEPTH_TEST);
+}
+function freeRes(){if(!R)return;
+  [...R.s[0].t,...R.s[1].t,R.viz,R.qa,R.qb,R.geo,R.sdf,R.frc,R.pt[0],R.pt[1]].forEach(t=>gl.deleteTexture(t));
+  [R.s[0].f,R.s[1].f,R.vizF,R.frcF,R.pf[0],R.pf[1]].forEach(f=>gl.deleteFramebuffer(f));R=null;}
+function allocRes(){
+  freeRes();
+  const g=({64:[512,176],96:[768,264],128:[1024,352]})[S.c];
+  C=S.c;W=g[0];H=g[1];SPL=Math.round(0.75*C);VISW=W-SPL;setLR();
+  const AH=H*S.n, IF=FLOAT32?gl.RGBA32F:gl.RGBA16F;
+  R={s:[0,1].map(()=>{const t=[0,1,2].map(()=>tex(W,AH,IF,gl.RGBA,gl.FLOAT,gl.NEAREST));return {t,f:fbo(t)};})};
+  R.viz=tex(W,AH,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,gl.LINEAR);R.vizF=fbo([R.viz]);
+  R.qa=tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST);R.qb=tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST);
+  R.geo=tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST);
+  R.sdf=tex(2*W,2*H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,gl.LINEAR);
+  R.frc=tex(8,1,IF,gl.RGBA,gl.FLOAT,gl.NEAREST);R.frcF=fbo([R.frc]);
+  // traccianti: x a caso, y sulle linee del rastrello
+  const np=PW*PR*S.n,pd=new Float32Array(np*4),nl=lines();
+  for(let i=0;i<np;i++){pd[4*i]=1+Math.random()*(W-3);pd[4*i+1]=(Math.floor(Math.random()*nl)+0.5)/nl*H;pd[4*i+2]=life()*(0.3+0.7*Math.random());pd[4*i+3]=Math.random();}
+  R.pt=[0,1].map(()=>tex(PW,PR*S.n,gl.RGBA32F,gl.RGBA,gl.FLOAT,gl.NEAREST,pd));
+  R.pf=FLOAT32?R.pt.map(t=>fbo([t])):[null,null];R.pc=0;
+  cur=0;gen++;
+}
+const lines=()=>Math.round(H/5.5), life=()=>1.5*W/U0;
+
+/* ---------- geometria NACA a 4 e 5 cifre ---------- */
+let BOX=[0,0,1,1];
+// serie a 5 cifre: [r, k1] linea media standard, [r, k1, k2/k1] linea a doppia curvatura (reflex); valori per C_L di progetto 0,3
+const N5={10:[0.0580,361.4],20:[0.1260,51.64],30:[0.2025,15.957],40:[0.2900,6.643],50:[0.3910,3.230],
+  21:[0.1300,51.990,0.000764],31:[0.2170,15.793,0.00677],41:[0.3180,6.520,0.0303],51:[0.4410,3.191,0.1355]};
+function nacaSpec(code){
+  if(!/^\d{4,5}$/.test(code))return null;
+  const tt=+code.slice(-2),t=tt/100;if(tt<4||tt>40)return null;
+  const sp=', spessore '+tt+' %';
+  if(code.length===4){
+    const m=+code[0]/100,p=+code[1]/10;if((m>0)!==(p>0))return null;
+    return {t,desc:(m?'freccia massima '+code[0]+' % al '+code[1]+'0 % della corda':'profilo simmetrico')+sp,
+      cam:x=>!m?[0,0]:x<p?[m/(p*p)*(2*p*x-x*x),2*m/(p*p)*(p-x)]:[m/((1-p)*(1-p))*((1-2*p)+2*p*x-x*x),2*m/((1-p)*(1-p))*(p-x)]};
+  }
+  const L=+code[0],e=N5[code.slice(1,3)];if(!e||L<1)return null;
+  const r=e[0],k=L/2*e[1]/6,k2=e[2],r3=r*r*r;
+  const desc='coefficiente di portanza di progetto '+fmt(0.15*L)+', freccia massima al '+(+code[1]*5)+' % della corda, linea media '+(k2===undefined?'standard':'a doppia curvatura (reflex)')+sp;
+  if(k2===undefined)return {t,desc,cam:x=>x<r?[k*(x*x*x-3*r*x*x+r*r*(3-r)*x),k*(3*x*x-6*r*x+r*r*(3-r))]:[k*r3*(1-x),-k*r3]};
+  const q=k2*(1-r)*(1-r)*(1-r);
+  return {t,desc,cam:x=>{const d=x-r;return x<r?[k*(d*d*d-q*x-r3*x+r3),k*(3*d*d-q-r3)]:[k*(k2*d*d*d-q*x-r3*x+r3),k*(3*k2*d*d-q-r3)];}};
+}
+function nacaPoly(code,n=110){
+  const sp=nacaSpec(code)||nacaSpec('0012'),t=sp.t,up=[],lo=[];
+  for(let k=0;k<=n;k++){
+    const x=0.5*(1-Math.cos(Math.PI*k/n));
+    const yt=5*t*(0.2969*Math.sqrt(x)-0.1260*x-0.3516*x*x+0.2843*x*x*x-0.1036*x*x*x*x);
+    const [yc,dy]=sp.cam(x),th=Math.atan(dy);
+    up.push([x-yt*Math.sin(th),yc+yt*Math.cos(th)]);lo.push([x+yt*Math.sin(th),yc-yt*Math.cos(th)]);
+  }
+  const poly=[];for(let k=n;k>=0;k--)poly.push(up[k]);for(let k=1;k<n;k++)poly.push(lo[k]);
+  return poly;
+}
+function buildGeometry(){
+  const a=S.alpha*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),px=1.75*C,py=0.53*H;
+  // cilindro: centro a 1,75 c dall'ingresso, sull'asse della galleria (CYO = spostamento di prova)
+  KPOS=[px+LR,0.5*H+CYO,0.6*LR];
+  const pts=S.body==='circle'?Array.from({length:240},(_,k)=>{const th=2*Math.PI*k/240;return [px+0.5*LR*Math.cos(th),0.5*H+CYO+0.5*LR*Math.sin(th)];})
+    :nacaPoly(S.naca).map(([x,y])=>{const dx=x-0.25;return [px+C*(dx*ca+y*sa),py+C*(-dx*sa+y*ca)];});
+  const ns=pts.length,ax=new Float64Array(ns),ay=new Float64Array(ns),ex=new Float64Array(ns),ey=new Float64Array(ns),el=new Float64Array(ns);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(let i=0;i<ns;i++){const A=pts[i],B=pts[(i+1)%ns];ax[i]=A[0];ay[i]=A[1];ex[i]=B[0]-A[0];ey[i]=B[1]-A[1];el[i]=ex[i]*ex[i]+ey[i]*ey[i]||1e-12;
+    x0=Math.min(x0,A[0]);x1=Math.max(x1,A[0]);y0=Math.min(y0,A[1]);y1=Math.max(y1,A[1]);}
+  const sd=(X,Y)=>{let d2=1e18,ins=false;
+    for(let i=0;i<ns;i++){const wx=X-ax[i],wy=Y-ay[i];let t=(wx*ex[i]+wy*ey[i])/el[i];t=t<0?0:t>1?1:t;
+      const dx=wx-t*ex[i],dy=wy-t*ey[i],d=dx*dx+dy*dy;if(d<d2)d2=d;
+      const by=ay[i]+ey[i];if((ay[i]>Y)!==(by>Y)&&X<ax[i]+ex[i]*(Y-ay[i])/ey[i])ins=!ins;}
+    return ins?-Math.sqrt(d2):Math.sqrt(d2);};
+  const bx0=Math.max(2,Math.floor(x0)-3),bx1=Math.min(W-3,Math.ceil(x1)+3),by0=Math.max(2,Math.floor(y0)-3),by1=Math.min(H-3,Math.ceil(y1)+3);
+  BOX=[bx0,by0,bx1,by1];
+  const mask=new Uint8Array(W*H),geo=new Uint8Array(W*H*4),qa=new Uint8Array(W*H*4),qb=new Uint8Array(W*H*4);
+  for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++)if(sd(x+0.5,y+0.5)<0){mask[y*W+x]=1;geo[4*(y*W+x)+1]=255;}
+  const cx=[0,1,0,-1,0,1,-1,-1,1],cy=[0,0,1,0,-1,1,1,-1,-1];
+  const hit=(X,Y,dx,dy)=>{let best=2;
+    for(let i=0;i<ns;i++){const den=dx*ey[i]-dy*ex[i];if(Math.abs(den)<1e-12)continue;
+      const wx=ax[i]-X,wy=ay[i]-Y,s=(wx*ey[i]-wy*ex[i])/den,r=(wx*dy-wy*dx)/den;
+      if(s>=0&&s<=1&&r>=-1e-9&&r<=1+1e-9&&s<best)best=s;}
+    return best<=1?best:0.5;};
+  for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const k=y*W+x;if(mask[k])continue;
+    for(let i=1;i<9;i++){if(!mask[(y-cy[i])*W+x-cx[i]])continue;
+      let q=mask[(y+cy[i])*W+x+cx[i]]?0.5:hit(x+0.5,y+0.5,-cx[i],-cy[i]);
+      const b=Math.max(1,Math.min(255,Math.round(q*255)));
+      if(i<5)qa[4*k+i-1]=b;else qb[4*k+i-5]=b;}}
+  const sw=2*W,sdf=new Uint8Array(sw*2*H).fill(255);
+  for(let j=2*by0-8;j<=2*by1+9;j++)for(let i=2*bx0-8;i<=2*bx1+9;i++){
+    if(i<0||j<0||i>=sw||j>=2*H)continue;
+    const d=sd((i+0.5)/2,(j+0.5)/2);sdf[j*sw+i]=Math.max(0,Math.min(255,Math.round((0.5+d/8)*255)));}
+  const up=(t,w,h,f,d)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,f,gl.UNSIGNED_BYTE,d);};
+  up(R.qa,W,H,gl.RGBA,qa);up(R.qb,W,H,gl.RGBA,qb);up(R.geo,W,H,gl.RGBA,geo);up(R.sdf,sw,2*H,gl.RED,sdf);
+}
+
+/* ---------- passi di calcolo ---------- */
+/* lunghezza di riferimento in celle: corda c per il profilo, diametro D = DFR·c per il cilindro */
+function setLR(){LR=S.body==='circle'?Math.round(DFR*C):C;}
+const tau0=re=>0.5+3*U0*LR/re;
+const lesOn=re=>S.les==='on'||(S.les==='auto'&&re>=1000);
+/* avviamento graduale: U∞ cresce da 0 con legge a coseno in 1,5 c/U∞, spinto da una forza di volume uniforme */
+const rampSteps=()=>Math.round(1.5*LR/U0);
+const uin=(t,st)=>{const r=(st-t.s0)/rampSteps();return r>=1?U0:r<=0?0:U0*0.5*(1-Math.cos(Math.PI*r));};
+const ramping=()=>T.some(t=>steps-t.s0<rampSteps());
+function stepUniforms(init,n){
+  const u=P.step.u;gl.useProgram(P.step.p);
+  gl.uniform1i(u.uF0,0);gl.uniform1i(u.uF1,1);gl.uniform1i(u.uF2,2);gl.uniform1i(u.uQA,3);gl.uniform1i(u.uQB,4);gl.uniform1i(u.uGeo,5);
+  gl.uniform2i(u.uTile,W,H);gl.uniform1i(u.uInit,init?1:0);gl.uniform1f(u.uSpL,SPL);
+  const t=new Float32Array(MAXN),c=new Float32Array(MAXN),ui=new Float32Array(MAXN),g=new Float32Array(MAXN),kq=new Float32Array(MAXN),r0=rampSteps(),kd=Math.round(LR/U0);
+  for(let i=0;i<MAXN;i++){const re=S.re[i]||1000;t[i]=tau0(re);c[i]=lesOn(re)?S.cs*S.cs:0;
+    if(!init&&T[i]){const a=uin(T[i],steps),b=uin(T[i],steps+n);ui[i]=b;g[i]=(b-a)/n;
+      const e=steps-T[i].s0;if(S.body==='circle'&&e>=r0&&e<r0+kd)kq[i]=0.05*U0*U0/LR;}}
+  gl.uniform1fv(u.uTau,t);gl.uniform1fv(u.uCs2,c);gl.uniform1fv(u.uUin,ui);gl.uniform1fv(u.uG,g);gl.uniform1fv(u.uKick,kq);gl.uniform3f(u.uKpos,KPOS[0],KPOS[1],KPOS[2]);
+}
+function initFlow(tile){ // tile<0: tutte
+  gl.disable(gl.BLEND);stepUniforms(true,1);
+  for(const k of (tile<0?[0,1]:[cur])){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,R.s[k].f);gl.viewport(0,0,W,H*S.n);
+    if(tile>=0){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile*H,W,H);}else gl.disable(gl.SCISSOR_TEST);
+    bind([...R.s[1-k].t,R.qa,R.qb,R.geo]);tri();
+  }
+  gl.disable(gl.SCISSOR_TEST);
+  if(tile<0){steps=0;T.forEach(t=>{t.s0=0;resetStats(t);});}else{T[tile].s0=steps;resetStats(T[tile]);}
+}
+function advance(n){
+  gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,W,H*S.n);
+  while(n>0){const m=ramping()?Math.min(n,4):n;stepUniforms(false,m);
+    for(let i=0;i<m;i++){gl.bindFramebuffer(gl.FRAMEBUFFER,R.s[1-cur].f);bind([...R.s[cur].t,R.qa,R.qb,R.geo]);tri();cur=1-cur;}
+    steps+=m;n-=m;}
+}
+function forcePass(){
+  const u=P.force.u;gl.useProgram(P.force.p);gl.bindFramebuffer(gl.FRAMEBUFFER,R.frcF);gl.viewport(0,0,8,1);
+  gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,S.n,1);
+  gl.uniform1i(u.uF0,0);gl.uniform1i(u.uF1,1);gl.uniform1i(u.uF2,2);gl.uniform1i(u.uQA,3);gl.uniform1i(u.uQB,4);
+  gl.uniform2i(u.uTile,W,H);gl.uniform4i(u.uBox,BOX[0],BOX[1],BOX[2],BOX[3]);
+  bind([...R.s[cur].t,R.qa,R.qb]);tri();gl.disable(gl.SCISSOR_TEST);
+}
+function requestForce(){
+  if(pending)return;forcePass();
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.readPixels(0,0,8,1,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  pending={sync:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t:steps*U0/LR,gen};gl.flush();
+}
+function pollForce(){
+  if(!pending)return;
+  if(gl.getSyncParameter(pending.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const st=0;
+  const p=pending;pending=null;
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,fbuf);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  gl.deleteSync(p.sync);if(st===gl.WAIT_FAILED||p.gen!==gen)return;
+  consume(p.t);
+}
+function consume(t){
+  const k=1/(0.5*U0*U0*LR);
+  for(let i=0;i<S.n;i++){const fx=fbuf[4*i],fy=fbuf[4*i+1];
+    if(!Number.isFinite(fx)||!Number.isFinite(fy)||Math.abs(fx*k)>200){initFlow(i);T[i].blow=performance.now();continue;}
+    sample(T[i],t,fy*k,fx*k);}
+}
+function particlesUpdate(dt){
+  if(!FLOAT32||!S.trc)return;
+  const u=P.pupd.u;gl.useProgram(P.pupd.p);gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,R.pf[1-R.pc]);gl.viewport(0,0,PW,PR*S.n);
+  gl.uniform1i(u.uP,0);gl.uniform1i(u.uF2,1);gl.uniform1i(u.uGeo,2);gl.uniform2i(u.uTile,W,H);
+  gl.uniform1f(u.uDt,dt);gl.uniform1f(u.uTime,(frame%977)*0.37);gl.uniform1f(u.uLines,lines());gl.uniform1f(u.uLife,life());
+  bind([R.pt[R.pc],R.s[cur].t[2],R.geo]);tri();R.pc=1-R.pc;
+}
+function vizPass(){
+  const u=P.viz.u;gl.useProgram(P.viz.p);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,R.vizF);gl.viewport(0,0,W,H*S.n);
+  gl.uniform1i(u.uF2,0);gl.uniform2i(u.uTile,W,H);gl.uniform1f(u.uWs,LR/U0);gl.uniform1f(u.uInvU,1/U0);
+  bind([R.s[cur].t[2]]);tri();
+}
+let rects=[],dpr=1;
+function layout(){
+  ovDirty=true;
+  if(S.lay==='video'){ // quadro a risoluzione fissa: strisce verticali affiancate, su una o più file
+    const cw=S.vfmt[0],ch=S.vfmt[1],por=ch>cw,k=Math.min(cw,ch)/1080,mx=40*k,top=(por?172:112)*k,foot=(por?96:62)*k,lab=100*k,gx=26*k,gy=22*k,ar=(H-2*Y0)/VISW;
+    if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}
+    $('stage').classList.toggle('portrait',por);
+    // numero di file che rende le strisce più grandi possibile
+    const aw=cw-2*mx,ah=ch-top-foot;let best={r:1,c:S.n,h:1};
+    for(let r=1;r<=S.n;r++){const c=Math.ceil(S.n/r),h=Math.min((aw-(c-1)*gx)/c/ar,(ah-r*lab-(r-1)*gy)/r);if(h>best.h)best={r,c,h};}
+    const h=Math.floor(best.h),w=Math.floor(h*ar),c=best.c,yt0=top+(ah-(best.r*(h+lab)+(best.r-1)*gy))/2;
+    rects=[];
+    for(let i=0;i<S.n;i++){const row=Math.floor(i/c),col=i-row*c,inRow=Math.min(c,S.n-row*c),x0=(cw-inRow*w-(inRow-1)*gx)/2,yt=yt0+row*(h+lab+gy);
+      rects.push([Math.round(x0+col*(w+gx)),Math.round(ch-yt-h),w,h]);}
+    return;
+  }
+  const st=$('stage').getBoundingClientRect();
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  while(st.width*dpr*st.height*dpr>9e6&&dpr>1)dpr-=0.25;
+  const cw=Math.max(1,Math.round(st.width*dpr)),ch=Math.max(1,Math.round(st.height*dpr));
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}
+  rects=T.slice(0,S.n).map(t=>{const r=t.view.getBoundingClientRect();
+    return [Math.round((r.left-st.left)*dpr),Math.round(ch-(r.bottom-st.top)*dpr),Math.round(r.width*dpr),Math.round(r.height*dpr)];});
+}
+function drawOverlay(){ // titolo, etichette Re e note del quadro video, su una texture sovrapposta
+  ovDirty=false;const cw=cv.width,ch=cv.height,por=ch>cw,k=Math.min(cw,ch)/1080,aw=cw-80*k;
+  if(ovC.width!==cw||ovC.height!==ch){ovC.width=cw;ovC.height=ch;}
+  const c=ovC.getContext('2d');c.clearRect(0,0,cw,ch);c.textBaseline='alphabetic';
+  const serif='"STIX Two Text","Times New Roman",serif',sans='"IBM Plex Sans",system-ui,sans-serif',mono='"IBM Plex Mono",ui-monospace,monospace';
+  const fit=(txt,size,maxW,mk)=>{c.font=mk(size);const w=c.measureText(txt).width;if(w>maxW)c.font=mk(size*maxW/w);return Math.min(w,maxW);};
+  const cyl=S.body==='circle',Ln=cyl?'D':'c';
+  const ttl=cyl?'Cilindro circolare':'NACA '+S.naca;
+  const sub=cyl?"Re riferito al diametro D  ·  flusso dall'alto verso il basso":`incidenza α = ${fmt(S.alpha,1)}°  ·  flusso dall'alto verso il basso`;
+  // in alto a sinistra: corpo e condizioni della prova (su due righe nel formato verticale)
+  c.textAlign='left';c.fillStyle='#e6ecf5';c.font=`600 ${46*k}px ${serif}`;
+  const ty=por?78*k:72*k;c.fillText(ttl,40*k,ty);const tw=c.measureText(ttl).width;
+  c.fillStyle='#8d9bb6';let leftEnd;
+  if(por){fit(sub,27*k,aw,z=>`${z}px ${sans}`);c.fillText(sub,40*k,128*k);leftEnd=40*k+tw;}
+  else{c.font=`${27*k}px ${sans}`;c.fillText(sub,40*k+tw+30*k,72*k);leftEnd=40*k+tw+30*k+c.measureText(sub).width;}
+  // in alto a destra: firma, ridotta se non entra
+  const s1=S.sig[0].trim(),s2=S.sig[1].trim(),room=cw-40*k-leftEnd-40*k,y1=por?62*k:58*k,y2=por?96*k:92*k;
+  if(s1||s2){c.textAlign='right';
+    let f1=34*k,f2=23*k;c.font=`600 ${f1}px ${serif}`;const w1=s1?c.measureText(s1).width:0;c.font=`${f2}px ${sans}`;const w2=s2?c.measureText(s2).width:0;
+    const sc=Math.max(0.5,Math.min(1,room/Math.max(w1,w2,1)));f1*=sc;f2*=sc;
+    if(s1){c.fillStyle='#e6ecf5';c.font=`600 ${f1}px ${serif}`;c.fillText(s1,cw-40*k,s2?y1:ty);}
+    if(s2){c.fillStyle='#f2c14e';c.font=`${f2}px ${sans}`;c.fillText(s2,cw-40*k,s1?y2:ty);}}
+  rects.forEach((r,i)=>{const x=r[0]+r[2]/2,y=ch-r[1],re=S.re[i],les=lesOn(re),fs=Math.min(38*k,r[2]/5.2);
+    c.font=`italic ${fs}px ${serif}`;const w1=c.measureText('Re').width;
+    c.font=`${fs}px ${serif}`;const rest=' = '+fmtRe(re),w2=c.measureText(rest).width,xs=x-(w1+w2)/2;
+    c.textAlign='left';c.fillStyle='#e6ecf5';c.font=`italic ${fs}px ${serif}`;c.fillText('Re',xs,y+52*k);
+    c.font=`${fs}px ${serif}`;c.fillText(rest,xs+w1,y+52*k);
+    c.textAlign='center';c.font=`500 ${20*k}px ${mono}`;c.fillStyle=les?'#f2c14e':'#8d9bb6';c.fillText(les?'LES':'DNS',x,y+84*k);});
+  const lt=S.les==='auto'?'LES di Smagorinsky per Re ≥ 1000':S.les==='on'?'LES di Smagorinsky':'senza modello di turbolenza';
+  const ft=['vorticità: arancio oraria, ciano antioraria','modulo della velocità','viscosità di sottogriglia'][S.mode];
+  const tt=`t U∞/${Ln} = ${fmt(steps*U0/LR,1)}`;
+  c.textAlign='right';c.fillStyle='#8d9bb6';c.font=`${24*k}px ${mono}`;c.fillText(tt,cw-40*k,ch-26*k);const tW=c.measureText(tt).width+30*k;
+  c.textAlign='left';
+  if(por){const l1=`Navier–Stokes 2D, metodo reticolare di Boltzmann  ·  ${lt}`;
+    fit(l1,22*k,aw,z=>`${z}px ${sans}`);c.fillText(l1,40*k,ch-62*k);
+    fit(ft,22*k,aw-tW,z=>`${z}px ${sans}`);c.fillText(ft,40*k,ch-26*k);}
+  else{const l=`Navier–Stokes 2D, metodo reticolare di Boltzmann  ·  ${lt}  ·  ${ft}`;fit(l,22*k,aw-tW,z=>`${z}px ${sans}`);c.fillText(l,40*k,ch-26*k);}
+  gl.bindTexture(gl.TEXTURE_2D,ovTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ovC);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+}
+function draw(){
+  const vid=S.lay==='video',rot=vid?1:0;
+  if(vid&&(ovDirty||frame%10===0))drawOverlay();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height);
+  gl.clearColor(0.039,0.059,0.102,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);
+  const u=P.show.u;gl.useProgram(P.show.p);gl.disable(gl.BLEND);
+  gl.uniform1i(u.uViz,0);gl.uniform1i(u.uSdf,1);gl.uniform2i(u.uTile,W,H);gl.uniform1i(u.uN,S.n);gl.uniform1i(u.uMode,S.mode);gl.uniform1f(u.uVis,VISW);gl.uniform1f(u.uY0,Y0);gl.uniform1f(u.uVisH,H-2*Y0);gl.uniform1i(u.uRot,rot);
+  bind([R.viz,R.sdf]);
+  rects.forEach((r,i)=>{if(r[2]<2||r[3]<2)return;gl.viewport(r[0],r[1],r[2],r[3]);gl.scissor(r[0],r[1],r[2],r[3]);
+    gl.uniform4f(u.uRect,r[0],r[1],r[2],r[3]);gl.uniform1i(u.uIdx,i);gl.uniform1f(u.uPpc,(vid?r[3]:r[2])/VISW);tri();});
+  if(FLOAT32&&S.trc){
+    const v=P.pdraw.u;gl.useProgram(P.pdraw.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    gl.uniform1i(v.uP,0);gl.uniform1f(v.uVis,VISW);gl.uniform1f(v.uY0,Y0);gl.uniform1f(v.uVisH,H-2*Y0);gl.uniform1i(v.uRot,rot);
+    bind([R.pt[R.pc]]);
+    rects.forEach((r,i)=>{if(r[2]<2||r[3]<2)return;gl.viewport(r[0],r[1],r[2],r[3]);gl.scissor(r[0],r[1],r[2],r[3]);
+      gl.uniform1f(v.uSize,Math.max(1.2,Math.min(2.4,0.95*(vid?r[3]:r[2])/VISW)));gl.drawArrays(gl.POINTS,i*PW*PR,PW*PR);});
+    gl.disable(gl.BLEND);
+  }
+  gl.disable(gl.SCISSOR_TEST);
+  if(vid){const o=P.ovl.u;gl.useProgram(P.ovl.p);gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(o.uT,0);gl.uniform2f(o.uRes,cv.width,cv.height);bind([ovTex]);tri();gl.disable(gl.BLEND);}
+}
+
+/* ---------- statistiche delle forze ---------- */
+const HN=360,HWIN=14;
+const T=[];
+function resetStats(t){t.t0=steps*U0/LR;t.cl=NaN;t.cd=NaN;t.mL=0;t.mD=0;t.vr=0;t.lt=NaN;t.hl=NaN;t.hist=[];t.cross=[];t.low=false;t.st=NaN;t.reg=0;t.ns=0;}
+function sample(t,ts,cl,cd){
+  if(!Number.isFinite(t.cl)){t.cl=cl;t.cd=cd;t.mL=cl;t.mD=cd;t.lt=ts;t.hl=ts;return;}
+  const dt=ts-t.lt;if(dt<=0)return;t.lt=ts;t.ns++;
+  const a=1-Math.exp(-dt/0.12);t.cl+=a*(cl-t.cl);t.cd+=a*(cd-t.cd);
+  const el=ts-t.t0,k=Math.min(1,dt/Math.min(6,Math.max(0.5,el*0.5)));
+  t.mL+=k*(t.cl-t.mL);t.mD+=k*(t.cd-t.mD);const x=t.cl-t.mL;t.vr+=k*(x*x-t.vr);
+  if(ts-t.hl>=HWIN/HN){t.hl=ts;t.hist.push(t.cl);if(t.hist.length>HN)t.hist.shift();}
+  const rms=Math.sqrt(t.vr),h=0.3*rms;
+  if(x<-h)t.low=true;else if(t.low&&x>h){t.low=false;t.cross.push(ts);if(t.cross.length>7)t.cross.shift();}
+  const thr=Math.max(0.004,0.012*Math.abs(t.mL));
+  if(el<4||t.ns<80)t.reg=0;
+  else if(rms<thr){t.reg=1;t.st=NaN;}
+  else if(t.cross.length>=4&&ts-t.cross[t.cross.length-1]<6){
+    const n=t.cross.length,per=[];for(let i=1;i<n;i++)per.push(t.cross[i]-t.cross[i-1]);
+    const m=per.reduce((a,b)=>a+b)/per.length,sd=Math.sqrt(per.reduce((a,b)=>a+(b-m)*(b-m),0)/per.length);
+    t.st=1/m;t.reg=sd/m<0.1?2:3;}
+  else{t.reg=el>12?3:0;t.st=NaN;}
+}
+const REG=[['transitorio',''],['scia stazionaria','st'],['scia periodica','pe'],['scia irregolare','ir']];
+function refreshPanel(t,i){
+  const re=S.re[i],now=performance.now();
+  t.eCl.textContent=fmt(t.mL);t.eCd.textContent=fmt(t.mD,3);t.eSt.textContent=t.reg>=2?fmt(t.st):'–';
+  const blown=t.blow&&now-t.blow<6000;
+  const rg=blown?['instabile: riavviata','bd']:REG[t.reg];
+  t.eReg.textContent=rg[0];t.eReg.className='chip '+rg[1];
+  const c=t.sp,ctx=c.getContext('2d'),w=c.clientWidth,hh=c.clientHeight,r=Math.min(window.devicePixelRatio||1,2);
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(hh*r)){c.width=Math.round(w*r);c.height=Math.round(hh*r);}
+  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,hh);
+  const hs=t.hist;if(hs.length<2)return;
+  let lo=Math.min(...hs),hi=Math.max(...hs);const sp=Math.max(hi-lo,0.06),mid=0.5*(hi+lo);lo=mid-0.6*sp;hi=mid+0.6*sp;
+  const Y=v=>hh-1-(v-lo)/(hi-lo)*(hh-2);
+  ctx.strokeStyle='#24314b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,Y(t.mL));ctx.lineTo(w,Y(t.mL));ctx.stroke();
+  ctx.strokeStyle='#f2c14e';ctx.lineWidth=1.3;ctx.beginPath();
+  hs.forEach((v,j)=>{const x=w-(hs.length-1-j)*(w/(HN-1));j?ctx.lineTo(x,Y(v)):ctx.moveTo(x,Y(v));});ctx.stroke();
+  ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.arc(w-1.5,Y(hs[hs.length-1]),2,0,6.3);ctx.fill();
+}
+
+/* ---------- interfaccia ---------- */
+function buildPanels(){
+  const g=$('tiles');g.innerHTML='';T.length=0;
+  for(let i=0;i<S.n;i++){
+    const a=document.createElement('article');a.className='pan';
+    a.innerHTML=`<div class="ph"><label for="re${i}">Re</label><select id="re${i}" aria-label="Numero di Reynolds della galleria ${i+1}">${RE_LIST.map(r=>`<option value="${r}">${fmtRe(r)}</option>`).join('')}</select>
+      <span class="chip" data-k="mod"></span><span class="chip" data-k="reg">transitorio</span><span class="chip wr" data-k="wr" hidden>strato limite sotto-risolto</span></div>
+      <div class="view"></div>
+      <div class="pf"><span><var>C<sub>L</sub></var> <b data-k="cl">–</b></span><span><var>C<sub>D</sub></var> <b data-k="cd">–</b></span><span>St <b data-k="st">–</b></span><canvas aria-label="Andamento di C_L nel tempo, ultime 14 unità convettive"></canvas></div>`;
+    g.appendChild(a);
+    const q=k=>a.querySelector(`[data-k=${k}]`),sel=a.querySelector('select');sel.value=S.re[i];
+    const t={s0:steps,view:a.querySelector('.view'),eMod:q('mod'),eReg:q('reg'),eWr:q('wr'),eCl:q('cl'),eCd:q('cd'),eSt:q('st'),sp:a.querySelector('canvas'),blow:0};
+    resetStats(t);T.push(t);
+    sel.addEventListener('change',()=>{S.re[i]=+sel.value;resetStats(t);paramTable();ovDirty=true;});
+  }
+}
+function paramTable(){
+  const tb=$('ptab').tBodies[0];tb.innerHTML='';
+  for(let i=0;i<S.n;i++){const re=S.re[i],nu=U0*LR/re,dl=5*LR/Math.sqrt(re),les=lesOn(re);
+    const tr=tb.insertRow();[fmtRe(re),nu.toExponential(2).replace('.',','),fmt(0.5+3*nu,4),fmt(dl,1),les?'LES, Cs = '+fmt(S.cs):'DNS'].forEach(v=>tr.insertCell().textContent=v);
+    const t=T[i];t.eMod.textContent=les?'LES':'DNS';t.eMod.className='chip'+(les?' les':'');t.eWr.hidden=dl>=3;}
+  document.querySelectorAll('.view').forEach(v=>v.style.setProperty('--ar',(VISW/(H-2*Y0)).toFixed(4)));
+}
+const mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const rampc=(t,a,b,c,d,t1,t2)=>t<t1?mixc(a,b,t/t1):t<t2?mixc(b,c,(t-t1)/(t2-t1)):mixc(c,d,(t-t2)/(1-t2));
+const BGc=[0.039,0.059,0.102];
+const LEG=[
+ {t:'Vorticità adimensionale ω {L}/U∞',s:'arancio: rotazione oraria · ciano: antioraria',ticks:[-16,-6,-2,0,2,6,16],pos:v=>0.5+0.5*Math.sign(v)*(1-Math.exp(-Math.abs(v)/8)),
+  col:x=>{const s=Math.abs(2*x-1),c=mixc(BGc,x>0.5?[0.208,0.816,0.839]:[1,0.42,0.29],s);return mixc(c,[1,1,1],0.35*s**4);}},
+ {t:'Modulo della velocità |u|/U∞',s:'scala lineare',ticks:[0,0.4,0.8,1,1.2,1.6],pos:v=>v/1.6,
+  col:x=>rampc(x,BGc,[0.11,0.29,0.43],[0.165,0.64,0.604],[0.957,0.914,0.651],0.35,0.625)},
+ {t:'Viscosità di sottogriglia ν_t/ν',s:'scala logaritmica · zero dove il modello LES è spento',ticks:[0,0.5,1,2,5,10],pos:v=>Math.log(1+v)/Math.log(11),
+  col:x=>rampc(x,BGc,[0.353,0.165,0.42],[0.878,0.396,0.227],[1,0.878,0.541],0.4,0.75)}];
+function legend(){
+  const L=LEG[S.mode],c=$('legC'),ctx=c.getContext('2d'),im=ctx.createImageData(c.width,1);
+  for(let i=0;i<c.width;i++){const k=L.col(i/(c.width-1));im.data.set([k[0]*255,k[1]*255,k[2]*255,255],4*i);}
+  for(let y=0;y<c.height;y++)ctx.putImageData(im,0,y);
+  $('legT').textContent=L.t.replace('{L}',S.body==='circle'?'D':'c');$('legS').textContent=L.s;
+  $('legK').innerHTML=L.ticks.map(v=>`<span style="left:${(100*L.pos(v)).toFixed(1)}%">${String(v).replace('.',',').replace('-','−')}</span>`).join('');
+}
+function rebuildAll(){allocRes();buildPanels();buildGeometry();paramTable();initFlow(-1);layout();bodyUI();}
+let geoDirty=false;
+function ui(){
+  $('preset').addEventListener('change',e=>{const v=e.target.value;if(v==='custom'){$('naca').focus();$('naca').select();}else setNaca(v,true);});
+  $('naca').addEventListener('input',e=>setNaca(e.target.value.trim(),false));
+  $('alpha').addEventListener('input',e=>{S.alpha=+e.target.value;$('alphaV').textContent=fmt(S.alpha,1)+'°';geoDirty=true;ovDirty=true;T.forEach(resetStats);});
+  $('grid').value=S.c;$('grid').addEventListener('change',e=>{S.c=+e.target.value;rebuildAll();});
+  $('npan').value=S.n;$('npan').addEventListener('change',e=>{S.n=+e.target.value;rebuildAll();});
+  [0,1,2].forEach(m=>$('m'+m).addEventListener('click',()=>{S.mode=m;[0,1,2].forEach(k=>$('m'+k).classList.toggle('on',k===m));legend();ovDirty=true;}));
+  $('les').addEventListener('change',e=>{S.les=e.target.value;paramTable();ovDirty=true;});
+  $('cs').addEventListener('input',e=>{S.cs=+e.target.value;$('csV').textContent=fmt(S.cs);paramTable();});
+  $('spf').value=S.spf;$('spfV').textContent=S.spf;
+  $('spf').addEventListener('input',e=>{S.spf=+e.target.value;sub=S.spf;$('spfV').textContent=S.spf;});
+  $('trc').addEventListener('change',e=>{S.trc=e.target.checked;});
+  $('pause').addEventListener('click',e=>{S.paused=!S.paused;e.target.textContent=S.paused?'Riprendi':'Pausa';e.target.classList.toggle('on',S.paused);});
+  $('restart').addEventListener('click',()=>initFlow(-1));
+  new ResizeObserver(layout).observe($('stage'));addEventListener('resize',layout);
+  $('dfr').addEventListener('change',e=>{DFR=+e.target.value;setLR();buildGeometry();initFlow(-1);paramTable();bodyUI();ovDirty=true;});
+  $('b0').addEventListener('click',()=>setBody('naca'));$('b1').addEventListener('click',()=>setBody('circle'));
+  $('sig1').value=S.sig[0];$('sig2').value=S.sig[1];sigUI();
+  $('sig1').addEventListener('input',setSig);$('sig2').addEventListener('input',setSig);
+  $('l0').addEventListener('click',()=>setLayout('tiles'));$('l1').addEventListener('click',()=>setLayout('video'));
+  $('vfmt').value=S.vfmt.join('x');$('vfmt').addEventListener('change',e=>{S.vfmt=e.target.value.split('x').map(Number);layout();});
+  if(!pickMime()||!cv.captureStream){$('rec').disabled=true;$('rec').textContent='Non disponibile in questo browser';}
+  $('rec').addEventListener('click',()=>rec?stopRec():startRec());
+  $('recSave').addEventListener('click',saveClip);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ovDirty=true;});
+  setNaca(S.naca,true);
+}
+function setNaca(v,fill){
+  const sp=nacaSpec(v),inp=$('naca'),d=$('nacaD');
+  if(!sp){inp.style.borderColor='var(--bad)';d.style.color='var(--warn)';
+    d.textContent='Sigla non riconosciuta. Con 4 cifre: freccia, posizione della freccia, spessore (2412). Con 5 cifre: serie 210–250 oppure 221–251 (23012). Spessore tra 04 e 40.';return;}
+  inp.style.borderColor='';d.style.color='';if(fill)inp.value=v;
+  const ps=$('preset');ps.value=[...ps.options].some(o=>o.value===v)?v:'custom';
+  d.textContent='NACA '+v+': '+sp.desc+'.';
+  if(v!==S.naca){S.naca=v;geoDirty=true;T.forEach(resetStats);}ovDirty=true;
+}
+function setBody(b){
+  if(b===S.body)return;S.body=b;setLR();buildGeometry();initFlow(-1);paramTable();legend();bodyUI();ovDirty=true;
+}
+function bodyUI(){
+  const cyl=S.body==='circle',L=cyl?'D':'c';
+  $('b0').classList.toggle('on',!cyl);$('b1').classList.toggle('on',cyl);
+  ['presetF','nacaF','alphaF'].forEach(id=>{$(id).hidden=cyl;});$('dfrF').hidden=!cyl;$('dfr').value=String(DFR);
+  $('dTxt').textContent=fmt(DFR,1);$('bTxt').textContent=Math.round(100*DFR/2.75);
+  $('reL').textContent=L;$('tL').textContent=L;$('obsN').hidden=cyl;$('obsC').hidden=!cyl;
+  if(cyl){const d=$('nacaD');d.style.color='';$('naca').style.borderColor='';
+    d.textContent=`Cilindro circolare di diametro D = ${fmt(DFR,1)} c (${LR} celle). Re, C_L, C_D, St e tempi sono riferiti a D. In due dimensioni il cerchio è la sezione di un cilindro infinito, non di una sfera. Un diametro maggiore si vede meglio nel video ma aumenta il bloccaggio.`;}
+  else setNaca($('naca').value.trim(),false);
+}
+/* ---------- firma ---------- */
+const SIG_DEF=['Prof. Biagio Raucci','Costruzioni Aeronautiche'];
+S.sig=SIG_DEF.slice();
+try{const v=JSON.parse(localStorage.getItem('reynolds-firma')||'null');if(Array.isArray(v)&&v.length===2)S.sig=v.map(String);}catch(e){}
+function sigUI(){
+  const n=S.sig[0].trim()||SIG_DEF[0],sub=S.sig[1].trim();
+  $('whoA').textContent=n;$('whoB').textContent=sub;$('whoB').hidden=!sub;
+  const w=n.split(/\s+/).filter(x=>x&&!x.endsWith('.'));
+  $('mono').textContent=w.length?(w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase():'';
+}
+function setSig(){S.sig=[$('sig1').value,$('sig2').value];try{localStorage.setItem('reynolds-firma',JSON.stringify(S.sig));}catch(e){}sigUI();ovDirty=true;}
+function setLayout(l){
+  if(rec&&l!=='video')return;
+  S.lay=l;$('stage').classList.toggle('video',l==='video');if(l!=='video')$('stage').classList.remove('portrait');$('l0').classList.toggle('on',l==='tiles');$('l1').classList.toggle('on',l==='video');layout();
+}
+/* ---------- registrazione video ---------- */
+let rec=null,clip=null;
+const pickMime=()=>window.MediaRecorder?['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)):undefined;
+const lockRec=on=>['vfmt','npan','grid','l0','vdur'].forEach(id=>{$(id).disabled=on;});
+function startRec(){
+  const mime=pickMime();if(!mime)return;
+  setLayout('video');if($('vrst').checked)initFlow(-1);
+  if(S.paused)$('pause').click();
+  let stream,mr;
+  try{stream=cv.captureStream(30);mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:cv.width*cv.height>=1.9e6?14e6:8e6});}
+  catch(e){$('recOut').hidden=false;$('recMsg').textContent='La registrazione non è partita: '+e.message;return;}
+  const chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const secs=(performance.now()-rec.t0)/1000;rec=null;lockRec(false);
+    const b=$('rec');b.textContent='Registra video';b.classList.remove('rec');finishRec(new Blob(chunks,{type:mime.split(';')[0]}),mime,secs);};
+  mr.start(1000);rec={mr,t0:performance.now(),dur:+$('vdur').value};lockRec(true);
+  const b=$('rec');b.classList.add('rec');b.textContent='Ferma (0 s)';
+}
+function stopRec(){if(rec&&rec.mr.state!=='inactive')rec.mr.stop();}
+function finishRec(blob,mime,secs){
+  const ext=mime.startsWith('video/mp4')?'mp4':'webm';
+  if(clip)URL.revokeObjectURL(clip.url);
+  if(!blob.size){$('recOut').hidden=false;$('recMsg').textContent='La clip è vuota: il browser non ha prodotto fotogrammi. Riprova con un formato più piccolo.';clip=null;$('recSave').hidden=true;return;}
+  const al=String(S.alpha).replace('-','m').replace('.','_');
+  clip={blob,url:URL.createObjectURL(blob),name:`reynolds-${S.body==='circle'?'cilindro':'naca'+S.naca+'-alfa'+al}-${cv.width}x${cv.height}.${ext}`};
+  $('recV').src=clip.url;$('recOut').hidden=false;$('recSave').hidden=false;
+  $('recMsg').textContent=`Clip pronta: ${Math.round(secs)} s, ${fmt(blob.size/1048576,1)} MB, formato ${ext.toUpperCase()}.`;
+}
+async function saveClip(){
+  if(!clip)return;const msg=$('recMsg');
+  if(window.claude&&typeof window.claude.use==='function'){ // dentro Claude il salvataggio passa dalla piattaforma
+    msg.textContent='Preparo il salvataggio…';let dl=null;
+    try{dl=await window.claude.use('downloads');}catch(e){}
+    if(!dl){msg.textContent='In questa vista il salvataggio non è disponibile. La clip resta nell\'anteprima qui accanto.';return;}
+    try{await dl.save({filename:clip.name,data:clip.blob});msg.textContent='Video consegnato per il salvataggio: '+clip.name;}
+    catch(e){const c=e&&e.code;
+      msg.textContent=c==='declined'?'Salvataggio annullato. La clip resta disponibile.':
+        c==='rate_limited'?'Troppe richieste ravvicinate: attendi qualche secondo e riprova.':
+        c==='host_unavailable'?'Questa app non può salvare file: apri la pagina in un browser o su un computer.':
+        c==='too_large'?'La clip è troppo grande per questa app: registra a 1280 × 720 o per meno secondi.':
+        'Salvataggio non riuscito in questa vista. La clip resta nell\'anteprima.';}
+    return;
+  }
+  const a=document.createElement('a');a.href=clip.url;a.download=clip.name;document.body.appendChild(a);a.click();a.remove();
+  msg.textContent='Download avviato: '+clip.name;
+}
+let last=0,ema=16.7,fpsT=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(100,now-last||16.7);last=now;ema+=0.08*(dt-ema);frame++;
+  if(frame%20===0){if(ema>31&&sub>1)sub--;else if(ema<20&&sub<S.spf)sub++;}
+  if(geoDirty){geoDirty=false;buildGeometry();}
+  if(!S.paused){advance(sub);particlesUpdate(sub);requestForce();}
+  pollForce();vizPass();draw();
+  if(rec){const el=(now-rec.t0)/1000;if(frame%8===0)$('rec').textContent=`Ferma (${Math.floor(el)} s)`;if(rec.dur&&el>=rec.dur)stopRec();}
+  if(frame%8===0){T.forEach(refreshPanel);
+    $('tstar').textContent=fmt(steps*U0/LR,1);$('nstep').textContent=fmtRe(steps);$('fps').textContent=Math.round(1000/ema);$('spfReal').textContent=S.paused?0:sub;}
+}
+function start(){
+  if(!gl){fail('Questo browser non offre WebGL 2: la simulazione non può partire. Prova con una versione recente di Safari, Chrome o Firefox.');return;}
+  FLOAT32=!!gl.getExtension('EXT_color_buffer_float');
+  if(!FLOAT32&&!gl.getExtension('EXT_color_buffer_half_float')){fail('La scheda grafica non consente di scrivere su texture in virgola mobile: la simulazione non può partire su questo dispositivo.');return;}
+  if(!FLOAT32)fail('Precisione ridotta: questo dispositivo calcola a 16 bit. I campi restano indicativi, i coefficienti di forza non sono affidabili e le linee di fumo sono disattivate.');
+  try{setupPrograms();ui();legend();rebuildAll();}catch(e){fail('Errore di avvio della simulazione: '+e.message);return;}
+  // accesso per verifiche numeriche da console
+  window.lab={advance,nacaSpec,nacaPoly,setLayout,setNaca,get clip(){return clip;},field(k){gl.bindFramebuffer(gl.FRAMEBUFFER,R.s[cur].f);gl.readBuffer(gl.COLOR_ATTACHMENT0+k);const a=new Float32Array(W*H*S.n*4);gl.readPixels(0,0,W,H*S.n,gl.RGBA,gl.FLOAT,a);gl.readBuffer(gl.COLOR_ATTACHMENT0);return Array.from(a);},dims(){return [W,H,S.n,C,LR];},setDfr(v,o){DFR=v;if(o!==undefined)CYO=o;},setBody(b){setBody(b);},coeff(){forcePass();gl.readPixels(0,0,8,1,gl.RGBA,gl.FLOAT,fbuf);const k=1/(0.5*U0*U0*LR);return Array.from({length:S.n},(_,i)=>[fbuf[4*i+1]*k,fbuf[4*i]*k]);},S,T,get steps(){return steps;},rebuildAll,setGeo(){buildGeometry();}};
+  requestAnimationFrame(loop);
+}
+start();
+</script>
+</body>
+</html>
